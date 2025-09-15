@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Satellite Data Pipeline</title>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <img alt="logo" class="logo" src="/static/favicon.svg">
+        <div>
+          <h1>Satellite Data Pipeline</h1>
+          <p class="subtitle">Mission-grade telemetry ingestion, processing and delivery</p>
+        </div>
+      </div>
+      <nav class="actions">
+        <a class="btn btn-primary" href="/health" target="_blank" rel="noopener">Health JSON</a>
+        <a class="btn btn-primary" href="/latest-data" target="_blank" rel="noopener">Latest JSON</a>
+        <button id="refreshBtn" class="btn" type="button">Refresh</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="kpis">
+      <div class="kpi"><div class="kpi-label">Status</div><div id="kpi-status" class="kpi-value">—</div></div>
+      <div class="kpi"><div class="kpi-label">Records (latest file)</div><div id="kpi-count" class="kpi-value">—</div></div>
+      <div class="kpi"><div class="kpi-label">Storage</div><div id="kpi-path" class="kpi-value">—</div></div>
+    </section>
+
+    <section class="cards">
+      <div class="card">
+        <div class="card-title">Health</div>
+        <pre id="health" class="mono">Loading...</pre>
+      </div>
+      <div class="card">
+        <div class="card-title">Latest Data (10)</div>
+        <pre id="latest" class="mono">Loading...</pre>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container">&copy; <span id="year"></span> Space Agencies</div>
+  </footer>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    async function fetchJson(path) {
+      const res = await fetch(path, { headers: {} });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }
+
+    async function refresh() {
+      try {
+        const health = await fetchJson('/health');
+        $('health').textContent = JSON.stringify(health, null, 2);
+        $('kpi-status').textContent = (health && health.status) ? health.status : 'unknown';
+        $('kpi-path').textContent = (health && health.data_path) ? '…' + health.data_path.slice(-24) : '—';
+      } catch (e) {
+        $('health').textContent = 'Error: ' + e.message;
+        $('kpi-status').textContent = 'error';
+      }
+      try {
+        const latest = await fetchJson('/latest-data');
+        $('latest').textContent = JSON.stringify(latest, null, 2);
+        $('kpi-count').textContent = Array.isArray(latest) ? latest.length : '—';
+      } catch (e) {
+        $('latest').textContent = 'Error: ' + e.message;
+        $('kpi-count').textContent = 'error';
+      }
+    }
+
+    document.getElementById('refreshBtn').addEventListener('click', refresh);
+    refresh();
+    setInterval(refresh, 5000);
+  </script>
+</body>
+<!-- Simple, professional UI with minimal dependencies -->
+</html>
+
